@@ -5,13 +5,13 @@
 | Type           | Process                                                         |
 | Description    | Defines the baseline platform and dependency policy             |
 | Status         | Draft                                                           |
-| Author(s)      | Benjamin Nauck (hyarion)                                        |
-| Version        | 0.4                                                             |
+| Author(s)      | Benjamin Nauck (hyarion), Flaviu Tamas (flaviut)                |
+| Version        | 0.5                                                             |
 | Created        | 2025-05-12                                                      |
 | Discussion     | https://github.com/FreeCAD/FreeCAD-Enhancement-Proposals/discussions/ |
 | Implementation | Process enforced through maintainer policy and CI configuration |
 
-This FEP provides a long-term policy for baseline dependency expectations in FreeCAD development. It defines which operating systems and dependency versions FreeCAD targets for compatibility, based on the oldest currently supported Ubuntu LTS under standard support. This ensures broad accessibility, simplifies packaging, and clarifies expectations for developers and contributors.
+This FEP provides a long-term policy for baseline dependency expectations in FreeCAD development. It defines which operating systems and dependency versions FreeCAD targets for compatibility. This ensures broad accessibility, simplifies packaging, and clarifies expectations for developers and contributors.
 
 ## Motivation
 
@@ -21,7 +21,7 @@ To reduce ambiguity, ensure packaging compatibility, and provide a clear referen
 
 ## Rationale
 
-Ubuntu LTS releases are widely used, well-supported, and provide a consistent foundation across both developer and user systems. Aligning with the oldest currently supported LTS (within its standard support period):
+Ubuntu LTS releases are widely used, well-supported, and provide a consistent foundation across both developer and user systems. Aligning with the oldest reasonably supported LTS:
 
 * Provides long-term stability while still allowing regular updates,
 * Matches the expectations of many contributors and packagers,
@@ -31,19 +31,28 @@ While some platforms or users may have access to newer libraries or compilers, t
 
 ## Specification
 
-This policy defines the **baseline development environment** that FreeCAD must remain compatible with. It is distinct from the environment used to build official releases, which may use newer dependencies.
+Maintainers will designate a **baseline development environment** based on Ubuntu LTS for development. It is distinct from the environment used to build official releases, which may use newer dependencies.
 
-* FreeCAD **must be buildable and runnable by contributors** on the **oldest Ubuntu LTS release still under standard support**.
+* This baseline should be the oldest available Ubuntu LTS release that can practically supported, considering CI & dependency availability.
+* FreeCAD **must be buildable and runnable by contributors** on the **designated base**.
 * The baseline platform determines the **minimum supported versions** of compilers, interpreters, build tools, and libraries.
 * Features that depend on newer libraries or APIs **must be conditionally compiled or included**, preserving compatibility with the baseline environment.
-* CI must include at least one build targeting the baseline Ubuntu LTS environment.
+* CI must include at least one build targeting the baseline environment.
+* The current baseline must be published as part of the developer documentation.
 * Core FreeCAD code must compile cleanly with **GCC**, **Clang**, and **MSVC**. This ensures cross-platform compatibility and prevents compiler-specific behavior. CI infrastructure should regularly test builds using all three compilers.
 * In cases where a critical dependency is **not available in the baseline LTS repositories** (e.g., PySide6 on Ubuntu 24.04), it is acceptable to rely on an **additional package source such as a PPA**, provided that FreeCAD can still be built and run on that platform. This should be treated as a **temporary contingency**, not a permanent arrangement, and should be documented alongside CI configuration so that contributors and packagers are aware of the additional requirement.
-* While development targets the baseline LTS environment, **official FreeCAD releases and pre-releases may be built using newer dependencies** to provide the best experience for end users. This does not change the requirement that core code must remain compatible with the baseline. Any features requiring newer APIs must remain guarded or compatible.
+* While development targets the baseline environment, **official FreeCAD releases and pre-releases may be built using newer dependencies** to provide the best experience for end users. This does not change the requirement that core code must remain compatible with the baseline. Any features requiring newer APIs must remain guarded or compatible.
+
+A decision to update to a newer release is a major one, and should not be done lightly. A variety of factors should be evaluated when making such a decision:
+
+- dependency availability: are our major dependencies available?
+- CI availability: is the OS supported by our CI runners?
+
+This should be considered through the lens of disproportionate effort: does it take an unreasonable amount of effort on FreeCAD maintainers' side to maintain compatibility with the current baseline?
 
 ### Platform Scope
 
-Although this policy anchors compatibility to Ubuntu LTS, it **applies across all platforms** FreeCAD supports (Linux, Windows, macOS). The **Ubuntu LTS baseline defines the minimum dependency versions** - for example, the minimum Clang or Qt version required on macOS should match what is available on the baseline Ubuntu LTS. This ensures consistency and simplifies development and CI expectations across platforms.
+Although this policy anchors compatibility to the designated baseline, it **applies across all platforms** FreeCAD supports (Linux, Windows, macOS). The **designated baseline defines the minimum dependency versions** - for example, the minimum Clang or Qt version required on macOS should match what is available on the designated baseline. This ensures consistency and simplifies development and CI expectations across platforms.
 
 ### Dependency Changes
 
@@ -51,9 +60,9 @@ Although this policy anchors compatibility to Ubuntu LTS, it **applies across al
 * PRs should include relevant context for packagers (e.g., new build options, system packages needed, fallback code or build conditionals) and avoid placing unnecessary burden on downstream distributions.
 * In **exceptional cases**, such as security fixes, urgent regressions, high-priority build issues, or **loss of CI runner availability** (e.g., GitHub beginning a brownout for a supported OS), maintainers may approve changes without prior notice. A good-faith effort should be made to notify affected packagers and document the change promptly after merging.
 
-### Transitioning to New Ubuntu LTS Releases
+### Transitioning to New Designated Baseline
 
-When the current Ubuntu LTS baseline reaches the end of its standard support period, maintainers **should announce a planned transition** to the next supported LTS release. This announcement should occur **at least four weeks in advance**, via:
+When the current designated baseline is no long reasonably practical to support or reaches the end of its standard support period, maintainers **should announce a planned transition** to a newer supported Ubuntu LTS release. This announcement should occur **at least four weeks in advance**, via:
 
 * A pinned GitHub issue in the FreeCAD repository labeled `Packaging/building` tagging `@FreeCAD/packaging-team`, and
 * A post on the FreeCAD development forum
@@ -63,17 +72,19 @@ The announcement should include:
 * The expected cutoff date,
 * The new target LTS version,
 * Any anticipated CI or tooling changes.
+* The reason behind the move.
 
 Contributors should be given time to adjust CI configurations, library usage, or documentation before the new baseline takes effect. Unless the transition involves broader architectural or compatibility changes, no new FEP is required.
 
 #### Timing Considerations:
-Maintainers have discretion to choose **when** to transition to the next Ubuntu LTS, as long as the current baseline is no longer under standard support. The transition **should not occur during high-risk phases** of the FreeCAD development cycle, such as just before a major release or during complex refactorings. If practical, transitions should be aligned with minor release cycles or quieter development periods to reduce disruption.
+
+Maintainers have discretion to choose **when** to transition to a new baseline. The transition **should not occur during high-risk phases** of the FreeCAD development cycle, such as just before a major release or during complex refactorings. If practical, transitions should be aligned with minor release cycles or quieter development periods to reduce disruption.
 
 If a GitHub runner brownout forces an earlier transition, the normal notice period may be shortened, but maintainers should communicate the change promptly.
 
 ## Alternatives Considered
 
-An alternative approach would have been to explicitly define and independently maintain minimum versions for each dependency across all supported platforms. This was rejected due to the additional maintenance overhead and reduced predictability it would impose on packaging and CI environments. Anchoring to the oldest supported Ubuntu LTS offers a simpler and more consistent policy.
+An alternative approach would have been to explicitly define and independently maintain minimum versions for each dependency across all supported platforms. This was rejected due to the additional maintenance overhead and reduced predictability it would impose on packaging and CI environments. Anchoring to the designated baseline offers a simpler and more consistent policy.
 
 An alternative to using a dedicated GitHub team (`@FreeCAD/packaging-team`) for notification would be to rely on individual outreach to known packagers, posting to external channels (forums, mailing lists) or an RSS feed. The team-based approach was preferred because it is low-friction and stays within the existing GitHub workflow.
 
@@ -88,6 +99,7 @@ An alternative to using a dedicated GitHub team (`@FreeCAD/packaging-team`) for 
 * *0.2* – Clarified support window definition, added platform-wide dependency consistency policy, formalized LTS transition notice requirements
 * *0.3* - Simplified dependency change process, added GitHub team notification, added CI runner brownout as exceptional case
 * *0.4* - Added contingency clause for dependencies not available in baseline LTS repositories (e.g., PySide6 via PPA)
+* *0.5* - Allow maintainer discretion when changing baselines
 
 ## References
 
